@@ -196,6 +196,7 @@ export default {
   "admin.users.col.email": "E-mail",
   "admin.users.col.status": "État",
   "admin.users.col.padi": "PADI",
+  "admin.users.col.registered": "Inscrit le",
   "admin.users.col.lastSignIn": "Dernière connexion",
   "admin.users.col.toolCalls": "Appels d'outils (7 jours)",
   "admin.users.col.actions": "Actions",
