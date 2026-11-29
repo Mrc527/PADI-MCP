@@ -287,6 +287,7 @@ The account page has a **Connect your AI app** section with one-click links and 
 | VS Code (GitHub Copilot) | **Install in VS Code** button (`vscode:mcp/install` link), or `code --add-mcp '{"name":"padi","type":"http","url":"https://your-server/mcp"}'` |
 | Visual Studio | **Install in Visual Studio** button (`vs-open.link/mcp-install`) |
 | GitHub Copilot CLI | `copilot mcp add --transport http padi https://your-server/mcp` |
+| Google Antigravity (app, IDE, CLI) | Add `{"mcpServers":{"padi":{"serverUrl":"https://your-server/mcp"}}}` to `~/.gemini/config/mcp_config.json`, then **Authenticate** (app and IDE: *Customizations*; CLI: `/mcp`), sign in and paste the authorization code back into Antigravity. |
 | Gemini, Le Chat, Perplexity | Steps on the account page (custom app / custom MCP connector, OAuth). |
 | Cursor, Kiro, LM Studio, Goose | One-click install links on the account page. |
 | Gemini CLI, Devin (Windsurf), Cline, Jan | `gemini mcp add --transport http --scope user padi ...`, `devin mcp add -s user padi ...`, `cline mcp add padi ... --transport http`, `jan cli mcp add padi --type http --url ...` |
@@ -490,7 +491,7 @@ Add this to `.vscode/mcp.json` (or run *MCP: Add Server* and choose *Command (st
 }
 ```
 
-Windsurf and other stdio clients use the same `command`, `args` and `env` as the Claude Desktop example.
+Google Antigravity (in `~/.gemini/config/mcp_config.json`), Windsurf and other stdio clients use the same `command`, `args` and `env` as the Claude Desktop example.
 
 ### Without cloning (npx from GitHub)
 
