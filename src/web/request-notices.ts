@@ -24,6 +24,7 @@
  */
 
 import nodemailer from "nodemailer";
+import MailComposer from "nodemailer/lib/mail-composer";
 import { isEmail } from "./email.js";
 import { DEFAULT_LOCALE, HTML_LANG, isLocale, t, tn, type Locale } from "./i18n/index.js";
 import { CONTACT_EMAIL } from "./operator.js";
@@ -141,19 +142,19 @@ export function smtpTransport(smtpUrl: string) {
 }
 
 /** Sends through the operator's SMTP server (see smtpTransport). */
-export function smtpSender(smtpUrl: string): NoticeSender {
+export function smtpSender(smtpUrl: string, saveCopy?: (raw: Buffer) => void): NoticeSender {
   return async (mail) => {
     const transport = smtpTransport(smtpUrl);
     try {
-      await sendOne(transport, mail);
+      await sendOne(transport, mail, saveCopy);
     } finally {
       transport.close();
     }
   };
 }
 
-async function sendOne(transport: ReturnType<typeof smtpTransport>, mail: NoticeMail): Promise<void> {
-  await transport.sendMail({
+async function sendOne(transport: ReturnType<typeof smtpTransport>, mail: NoticeMail, saveCopy?: (raw: Buffer) => void): Promise<void> {
+  const message = {
     from: mail.from,
     to: mail.to,
     ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
@@ -163,10 +164,19 @@ async function sendOne(transport: ReturnType<typeof smtpTransport>, mail: Notice
     ...(mail.inline?.length ? { attachments: mail.inline.map((a) => ({ ...a, contentDisposition: "inline" as const })) } : {}),
     // Marks the e-mail as automatic, so no out-of-office reply answers it.
     headers: { "Auto-Submitted": "auto-generated" },
-    xMailer: false,
+    xMailer: false as const,
     disableFileAccess: true,
     disableUrlAccess: true,
-  });
+  };
+  if (!saveCopy) {
+    await transport.sendMail(message);
+    return;
+  }
+  // Built once, so SMTP and the Sent mailbox get the same bytes (CRLF line endings, as IMAP needs).
+  const node = new MailComposer({ ...message, newline: "windows" }).compile();
+  const raw = await node.build();
+  await transport.sendMail({ envelope: node.getEnvelope(), raw });
+  saveCopy(raw);
 }
 
 /** What went wrong, from a nodemailer error. */
