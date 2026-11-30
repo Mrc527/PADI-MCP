@@ -6,6 +6,7 @@ import type { AvatarService } from "./avatar.js";
 import { layout, type LayoutOptions, type SafeHtml } from "./html.js";
 import { LOCALES, t, type Locale, type MessageKey } from "./i18n/index.js";
 import type { ActivityHub } from "./live.js";
+import type { McpAnalytics } from "./mcp-analytics.js";
 import type { OAuthProvider } from "./oauth.js";
 import type { RequestNotices } from "./request-notices.js";
 import { locals, safeNext, type Cookies } from "./session.js";
@@ -15,6 +16,8 @@ export interface WebContext {
   store: Store;
   provider: OAuthProvider;
   pool: ServicePool;
+  /** Matomo events of the MCP endpoint (none unless MATOMO_TRACK_MCP is on). */
+  mcpAnalytics?: McpAnalytics;
   /** The in-memory stores of the demo accounts and their daily reset. */
   demo: DemoRegistry;
   /** Each user's profile photo from PADI. */
