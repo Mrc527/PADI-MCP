@@ -97,7 +97,7 @@ export default {
   "account.apps.intro": "Le app di IA che possono usare il tuo logbook PADI tramite questo server e cosa hanno fatto di recente.",
   "account.apps.heading": "App collegate",
   "account.apps.colApp": "App",
-  "account.apps.colConnected": "Collegata il",
+  "account.apps.colConnected": "Collegata",
   "account.apps.colLastUsed": "Ultimo uso",
   "account.apps.revoke": "Revoca",
   "account.apps.none": "Nessuna app è ancora collegata. Aggiungi <code>{url}</code> alla tua app di IA (vedi <a href=\"/account#connect\">Collega la tua app di IA</a>).",
