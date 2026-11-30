@@ -58,7 +58,7 @@ const ALLOWED = [
   /^\s*(PADI|MCP for PADI|MCP|OAuth|HTTP|JSON|YAML|SMTP|UTC|ms|ok)\s*$/,
   /^\s*(English|Italiano|Deutsch|Français|Español|简体中文)\s*$/, // the language menu names each language in itself
   // Names of AI apps (not translated)
-  /^\s*(Claude|Claude Code|ChatGPT|Gemini|Gemini CLI|Le Chat \(Mistral\)|Perplexity|Codex|Cursor|VS Code|VS Code Insiders|Visual Studio|GitHub Copilot CLI|Windsurf \(Devin Desktop\)|Zed|Kiro|Cline|Warp|Raycast|LM Studio|Goose|Jan|Msty Studio|Open WebUI|LibreChat|n8n|JetBrains IDEs)\s*$/,
+  /^\s*(Claude|Claude Code|ChatGPT|Gemini|Gemini CLI|Google Antigravity|Le Chat \(Mistral\)|Perplexity|Codex|Cursor|VS Code|VS Code Insiders|Visual Studio|GitHub Copilot CLI|Windsurf \(Devin Desktop\)|Zed|Kiro|Cline|Warp|Raycast|LM Studio|Goose|Jan|Msty Studio|Open WebUI|LibreChat|n8n|JetBrains IDEs)\s*$/,
   /^\s*[\w ]+:\s*~?\/[\w./-]+\s*$/, // "Junie: ~/.junie/mcp/mcp.json"
   /^\s*chat\.mistral\.ai\s*$/,
   /^\s*[\w.+-]+@[\w.-]+\s*$/, // e-mail addresses
