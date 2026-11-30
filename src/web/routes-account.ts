@@ -202,7 +202,7 @@ export function accountRoutes(ctx: WebContext): Router {
     page(
       req,
       res,
-      { title: t("account.title"), active: "account", ...(opts.flash ? { flash: opts.flash } : {}) },
+      { title: t("account.title"), active: "account", track: "/account", ...(opts.flash ? { flash: opts.flash } : {}) },
       html`${profile(s.user, readOnly ? t("account.profile.demoReadOnly") : t("account.profile.demo"))}
       <div class="tiles">
         ${tile("logbook", "account.service.logbook", readOnly ? "account.tile.logbookReadOnly" : "account.tile.logbook", readOnly ? html`<span class="badge ok">${t("account.state.onReadOnly")}</span>` : on)}
@@ -343,7 +343,7 @@ export function accountRoutes(ctx: WebContext): Router {
     page(
       req,
       res,
-      { title: t("account.title"), active: "account", ...(opts.error ? { flash: { kind: "error", text: opts.error } } : opts.flash ? { flash: opts.flash } : {}) },
+      { title: t("account.title"), active: "account", track: "/account", ...(opts.error ? { flash: { kind: "error", text: opts.error } } : opts.flash ? { flash: opts.flash } : {}) },
       html`${profile(s.user, line)}
       <div class="tiles">
         ${tile("logbook", "account.service.logbook", readOnly ? "account.tile.logbookReadOnly" : "account.tile.logbook", logbookState)}
@@ -495,7 +495,7 @@ export function accountRoutes(ctx: WebContext): Router {
     page(
       req,
       res,
-      { title: t("account.apps.title"), active: "connections" },
+      { title: t("account.apps.title"), active: "connections", track: "/account/connections" },
       html`<div class="page-title"><h1>${t("account.apps.title")}</h1><p>${t("account.apps.intro")}</p></div>
       <div class="card">
         <h2>${t("account.apps.heading")}</h2>
@@ -548,7 +548,7 @@ export function accountRoutes(ctx: WebContext): Router {
     page(
       req,
       res,
-      { title: t("account.security.title"), active: "security", ...(error ? { flash: { kind: "error", text: error } } : {}) },
+      { title: t("account.security.title"), active: "security", track: "/account/security", ...(error ? { flash: { kind: "error", text: error } } : {}) },
       html`<div class="page-title"><h1>${t("account.security.title")}</h1><p>${t("account.security.intro")}</p></div>
       <div class="card">
         <h2>${t("account.security.passwordHeading")}</h2>

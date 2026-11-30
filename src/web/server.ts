@@ -11,6 +11,7 @@ import { demoRegistry, type DemoRegistry } from "../demo/index.js";
 import { ConfigError, redactForLog } from "../util/errors.js";
 import { VERSION } from "../version.js";
 import { operatorOverrides, ServicePool } from "./accounts.js";
+import { ANALYTICS_JS, matomoFromEnv, type MatomoSettings } from "./analytics.js";
 import { APP_CSS, APP_JS } from "./assets.js";
 import { AvatarService } from "./avatar.js";
 import { page, type WebContext } from "./context.js";
@@ -34,7 +35,7 @@ import { RequestNotices, smtpSender, smtpUrlProblem, smtpUserAddress, type Notic
 import { imapSentAppender, SentCopies, sentImapUrlProblem } from "./sent-copy.js";
 import { localeMiddleware, t } from "./i18n/index.js";
 import { isEmail } from "./email.js";
-import { Cookies, LANGUAGE_COOKIE_DAYS, parseCookies, securityHeaders, sessionMiddleware } from "./session.js";
+import { Cookies, LANGUAGE_COOKIE_DAYS, locals, parseCookies, securityHeaders, sessionMiddleware } from "./session.js";
 import { Store } from "./store.js";
 
 export interface WebOptions {
@@ -58,6 +59,8 @@ export interface WebOptions {
   sentImapUrl?: string;
   /** The mailbox for those copies (default: the one the IMAP server flags as \Sent). */
   sentImapMailbox?: string;
+  /** Matomo web analytics on the website pages (MATOMO_SITE_ID, ...; none: no tracking). */
+  matomo?: MatomoSettings;
   platform?: NodeJS.Platform;
   /** The commit the Docker image was built from (REVISION); /healthz reports it. */
   revision?: string;
@@ -125,6 +128,7 @@ export function webOptionsFromEnv(env: Env, cli: { host?: string; port?: number 
   const fromAddress = notifyFrom?.match(/^[^<>\r\n]*<([^<>\s]+)>$/)?.[1] ?? notifyFrom;
   if (fromAddress && !isEmail(fromAddress)) throw new ConfigError("NOTIFY_FROM must be an e-mail address (or a name and an address in < >)");
   if (smtpUrl && !notifyFrom && !smtpUserAddress(smtpUrl)) throw new ConfigError(NO_SENDER);
+  const matomo = matomoFromEnv(env);
   return {
     publicUrl,
     host,
@@ -140,6 +144,7 @@ export function webOptionsFromEnv(env: Env, cli: { host?: string; port?: number 
     ...(notifyFrom ? { notifyFrom } : {}),
     ...(sentImapUrl ? { sentImapUrl } : {}),
     ...(sentImapMailbox ? { sentImapMailbox } : {}),
+    ...(matomo ? { matomo } : {}),
     ...(env.REVISION?.trim() ? { revision: env.REVISION.trim() } : {}),
     ...(env.BUILD?.trim() ? { build: env.BUILD.trim() } : {}),
     log,
@@ -237,6 +242,9 @@ export async function createWebApp(opts: WebOptions): Promise<WebApp> {
   app.use(mediaRoutes());
   app.get("/static/app.css", (_req, res) => void res.type("css").set("cache-control", "public, max-age=3600").send(APP_CSS));
   app.get("/static/app.js", (_req, res) => void res.type("js").set("cache-control", "public, max-age=3600").send(APP_JS));
+  if (opts.matomo) {
+    app.get("/static/analytics.js", (_req, res) => void res.type("js").set("cache-control", "public, max-age=3600").send(ANALYTICS_JS));
+  }
 
   // Machine endpoints (no cookies, no HTML).
   app.use(mcpRoutes(ctx));
@@ -249,6 +257,14 @@ export async function createWebApp(opts: WebOptions): Promise<WebApp> {
     ),
   );
   app.use(sessionMiddleware(store, cookies));
+  const { matomo } = opts;
+  if (matomo) {
+    const analytics = { matomo, siteUrl: publicUrl.href.replace(/\/+$/, "") };
+    app.use((_req, res, next) => {
+      locals(res).analytics = analytics;
+      next();
+    });
+  }
   app.use(oauthRoutes(ctx));
   app.use(securityHeaders());
   app.use(homeRoutes(ctx));

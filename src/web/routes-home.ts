@@ -54,7 +54,7 @@ export function homeRoutes(ctx: WebContext): Router {
     page(
       req,
       res,
-      { title: t("home.title"), description: t("home.description"), wide: true },
+      { title: t("home.title"), description: t("home.description"), wide: true, track: "/" },
       html`<div class="home">
         ${hero(buttons)}
         ${videoSection()}
