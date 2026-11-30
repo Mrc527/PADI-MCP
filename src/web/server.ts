@@ -59,6 +59,10 @@ export interface WebOptions {
   /** The mailbox for those copies (default: the one the IMAP server flags as \Sent). */
   sentImapMailbox?: string;
   platform?: NodeJS.Platform;
+  /** The commit the Docker image was built from (REVISION); /healthz reports it. */
+  revision?: string;
+  /** The CI run that built the image (BUILD); /healthz reports it, so a rebuild of a commit is told apart. */
+  build?: string;
   /** Keep-alive interval of the live activity streams (tests use a short one). */
   liveHeartbeatMs?: number;
   /** The demo accounts' in-memory stores (default: the process-wide registry; tests pass their own). */
@@ -136,6 +140,8 @@ export function webOptionsFromEnv(env: Env, cli: { host?: string; port?: number 
     ...(notifyFrom ? { notifyFrom } : {}),
     ...(sentImapUrl ? { sentImapUrl } : {}),
     ...(sentImapMailbox ? { sentImapMailbox } : {}),
+    ...(env.REVISION?.trim() ? { revision: env.REVISION.trim() } : {}),
+    ...(env.BUILD?.trim() ? { build: env.BUILD.trim() } : {}),
     log,
   };
 }
@@ -223,7 +229,9 @@ export async function createWebApp(opts: WebOptions): Promise<WebApp> {
     next();
   });
 
-  app.get("/healthz", (_req, res) => void res.json({ status: "ok", version: VERSION }));
+  // The pipeline's pull mode waits until revision and build are those of the image it published.
+  const build = { ...(opts.revision ? { revision: opts.revision } : {}), ...(opts.build ? { build: opts.build } : {}) };
+  app.get("/healthz", (_req, res) => void res.json({ status: "ok", version: VERSION, ...build }));
   app.use(brandRoutes());
   app.use(securityTxtRoutes(publicUrl));
   app.use(mediaRoutes());

@@ -4,6 +4,10 @@
 # The CI/CD pipeline (.github/workflows/ci.yml) copies this folder to the server over SSH and runs
 #   bash deploy.sh deploy <image>@sha256:<digest> [git revision]
 # with the registry user name and a short-lived token on stdin (two lines).
+# In pull mode pull-deploy.sh (a systemd timer on this server) installs this folder from the new
+# image and runs the same command with nothing on stdin: the server's own registry login. The
+# timer only deploys an image that never ran here, so a rollback or a deploy by hand stays until a
+# newer image is published.
 #
 # By hand, as the user that owns this folder (for example: sudo -iu deploy, then cd padi-mcp):
 #   ./deploy.sh status       what runs now and the recent deploys
