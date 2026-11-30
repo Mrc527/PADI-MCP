@@ -29,7 +29,9 @@ Usage:
                                      and optionally SMTP_URL, NOTIFY_FROM, SENT_IMAP_URL,
                                      SENT_IMAP_MAILBOX. Web analytics of the website pages
                                      (off by default): MATOMO_SITE_ID, MATOMO_URL, MATOMO_JS,
-                                     MATOMO_PHP.
+                                     MATOMO_PHP; MATOMO_TRACK_MCP=true (with an optional MATOMO_TOKEN for IP
+                                     addresses) also reports the use
+                                     of the MCP endpoint.
   padi-mcp --http [--port <n>] [--host <addr>]
                                      single user over HTTP with MCP_HTTP_TOKEN
   padi-mcp --check                   sign in to PADI and count the dives (single-user settings)

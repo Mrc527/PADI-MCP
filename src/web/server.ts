@@ -23,6 +23,7 @@ import { brandRoutes } from "./brand.js";
 import { securityTxtRoutes } from "./security-txt.js";
 import { mediaRoutes } from "./media.js";
 import { ActivityHub } from "./live.js";
+import { McpAnalytics, type HitSender } from "./mcp-analytics.js";
 import { mcpRoutes } from "./mcp-endpoint.js";
 import { OAuthProvider } from "./oauth.js";
 import { accountRoutes } from "./routes-account.js";
@@ -61,6 +62,8 @@ export interface WebOptions {
   sentImapMailbox?: string;
   /** Matomo web analytics on the website pages (MATOMO_SITE_ID, ...; none: no tracking). */
   matomo?: MatomoSettings;
+  /** How the MCP endpoint's Matomo events are sent (tests; default: over HTTP). */
+  sendMatomoHit?: HitSender;
   platform?: NodeJS.Platform;
   /** The commit the Docker image was built from (REVISION); /healthz reports it. */
   revision?: string;
@@ -128,7 +131,7 @@ export function webOptionsFromEnv(env: Env, cli: { host?: string; port?: number 
   const fromAddress = notifyFrom?.match(/^[^<>\r\n]*<([^<>\s]+)>$/)?.[1] ?? notifyFrom;
   if (fromAddress && !isEmail(fromAddress)) throw new ConfigError("NOTIFY_FROM must be an e-mail address (or a name and an address in < >)");
   if (smtpUrl && !notifyFrom && !smtpUserAddress(smtpUrl)) throw new ConfigError(NO_SENDER);
-  const matomo = matomoFromEnv(env);
+  const matomo = matomoFromEnv(env, () => readSecret(env, "MATOMO_TOKEN"));
   return {
     publicUrl,
     host,
@@ -187,6 +190,9 @@ export async function createWebApp(opts: WebOptions): Promise<WebApp> {
   const send = opts.sendNotice ?? (opts.smtpUrl ? smtpSender(opts.smtpUrl, sentCopies && ((raw) => sentCopies.save(raw))) : undefined);
   const from = opts.notifyFrom ?? (opts.smtpUrl ? smtpUserAddress(opts.smtpUrl) : undefined);
   if (send && !from) throw new ConfigError(NO_SENDER);
+  const mcpAnalytics = opts.matomo?.trackMcp
+    ? new McpAnalytics({ matomo: opts.matomo, mcpUrl: mcpUrl.href, masterKey, log: opts.log, ...(opts.sendMatomoHit ? { send: opts.sendMatomoHit } : {}) })
+    : undefined;
   const cookies = new Cookies(publicUrl.protocol === "https:");
   const ctx: WebContext = {
     store,
@@ -194,6 +200,7 @@ export async function createWebApp(opts: WebOptions): Promise<WebApp> {
     pool,
     demo,
     avatars: new AvatarService(store, pool, opts.log),
+    ...(mcpAnalytics ? { mcpAnalytics } : {}),
     notices: new RequestNotices({
       store,
       publicUrl,
@@ -329,6 +336,8 @@ export async function createWebApp(opts: WebOptions): Promise<WebApp> {
       // After the notices: an e-mail that just went out may still need its copy.
       await sentCopies?.close();
       await pool.closeAll();
+      // After the pool: a tool call that just ended recorded its event.
+      await mcpAnalytics?.close();
       // A photo check still running would write to the closed database.
       await ctx.avatars.idle();
       db.close();

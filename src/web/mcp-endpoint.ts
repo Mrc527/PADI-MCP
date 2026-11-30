@@ -14,6 +14,7 @@ import { createMcpServer, createServices, type Services } from "../server.js";
 import { redactForLog, UserFacingError } from "../util/errors.js";
 import { buildDemoConfig } from "./accounts.js";
 import { mcpIcons } from "./brand.js";
+import { connectingClient } from "./mcp-analytics.js";
 import type { WebContext } from "./context.js";
 import { rateLimit } from "express-rate-limit";
 import { SCOPE } from "./oauth.js";
@@ -28,7 +29,7 @@ const SETUP_STORE = new DemoLogbookStore();
  * offers the same tools as a connected account, because Claude caches the tool list, but every
  * call answers with setup instructions.
  */
-function setupServer(ctx: WebContext, user: User, problem?: string | "reconnect"): McpServer {
+function setupServer(ctx: WebContext, user: User, clientIp: unknown, problem?: string | "reconnect"): McpServer {
   const accountUrl = `${issuerOf(ctx.publicUrl)}/account`;
   const message =
     problem === "reconnect"
@@ -45,6 +46,7 @@ function setupServer(ctx: WebContext, user: User, problem?: string | "reconnect"
     beforeToolCall: () => {
       throw new UserFacingError(message);
     },
+    onToolCall: (tool, ok, ms) => ctx.mcpAnalytics?.toolCall(user, tool, ok, ms, clientIp),
     extraInstructions: message,
   });
   return mcp;
@@ -118,7 +120,7 @@ function serverFor(ctx: WebContext, auth: AuthInfo | undefined): McpServer {
   if (!auth || !user || user.disabled) throw new Error("Account not active");
   try {
     const userCtx = user.padiNeedsReconnect && !user.demo ? undefined : ctx.pool.get(user);
-    if (!userCtx) return setupServer(ctx, user, user.padiNeedsReconnect && !user.demo ? "reconnect" : undefined);
+    if (!userCtx) return setupServer(ctx, user, auth.extra?.clientIp, user.padiNeedsReconnect && !user.demo ? "reconnect" : undefined);
     return createMcpServer(userCtx.config, user.demo ? userCtx.services : withAccountLink(userCtx.services, expiredMessage(ctx)), ctx.log, {
       ...branding(ctx),
       onToolCall: (tool, ok, ms) => {
@@ -127,6 +129,7 @@ function serverFor(ctx: WebContext, auth: AuthInfo | undefined): McpServer {
         } catch {
           // Activity logging must never break a tool call.
         }
+        ctx.mcpAnalytics?.toolCall(user, tool, ok, ms, auth.extra?.clientIp);
       },
       extraInstructions: user.demo
         ? `${DEMO_NOTICE}\nAccount settings (read-only switch) are managed at ${issuerOf(ctx.publicUrl)}/account.`
@@ -134,7 +137,7 @@ function serverFor(ctx: WebContext, auth: AuthInfo | undefined): McpServer {
       ...(user.demo ? { accountInfo: { demo_account: DEMO_NOTICE } } : {}),
     });
   } catch (error) {
-    return setupServer(ctx, user, (error as Error).message);
+    return setupServer(ctx, user, auth.extra?.clientIp, (error as Error).message);
   }
 }
 
@@ -173,6 +176,8 @@ export function mcpRoutes(ctx: WebContext): Router {
       res.status(400).json({ jsonrpc: "2.0", error: { code: -32600, message: `At most ${MAX_BATCH} messages per request` }, id: null });
       return;
     }
+    // The server factory gets only the token's data: hand it the address as TRUST_PROXY reads it.
+    if (ctx.mcpAnalytics) req.auth = { ...req.auth!, extra: { ...req.auth!.extra, clientIp: req.ip } };
     const auth = req.auth!;
     const userId = String(auth.extra?.userId ?? "");
     const user = ctx.store.getUser(userId);
@@ -182,6 +187,8 @@ export function mcpRoutes(ctx: WebContext): Router {
     }
     try {
       await mcp.post(req, res, req.body);
+      const client = res.statusCode < 400 ? connectingClient(req.body) : undefined;
+      if (client) ctx.mcpAnalytics?.connect(user, client.name, req.ip);
     } catch (error) {
       ctx.log(`MCP request failed: ${redactForLog((error as Error).message, [])}`);
       if (!res.headersSent) res.status(500).json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal error" }, id: null });
