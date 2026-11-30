@@ -279,6 +279,84 @@ describe("MCP server", () => {
     expect(logged).not.toContain(FAKE_JWT);
   });
 
+  it("counts and logs calls whose arguments are refused, with the app's name, one line each", async () => {
+    const config = loadConfig(env);
+    const backend = fakeBackend({ failWith: `PADI is down (${PASSWORD})` });
+    const services: Services = { backend, logbook: new LogbookService(backend, { readOnly: false, units: config.units, timeZone: config.timeZone }) };
+    const logs: string[] = [];
+    const calls: [string, boolean][] = [];
+    const client = await connectClient(createMcpServer(config, services, (m) => logs.push(m), { onToolCall: (tool, ok) => calls.push([tool, ok]), caller: () => "Claude" }), "test");
+    const res = await client.callTool({ name: "logbook_delete_dive", arguments: { dive_id: 1, confirm_title: "Reef", confirm_titel: "Reef" } });
+    expect(res.isError).toBe(true);
+    expect(textOf(res)).toMatch(/Input validation error/);
+    // The arguments check refused the call before the tool ran: it is counted and logged all the same.
+    expect(calls).toEqual([["logbook_delete_dive", false]]);
+    expect(logs).toEqual([expect.stringMatching(/^Tool logbook_delete_dive failed \(app: Claude\): .*Unrecognized key: "confirm_titel"$/)]);
+    // Several problems at once: still one line.
+    await client.callTool({ name: "logbook_list_dives", arguments: { limit: "ten", sort: "maybe" } });
+    expect(calls[1]).toEqual(["logbook_list_dives", false]);
+    expect(logs[1]).toMatch(/^Tool logbook_list_dives failed \(app: Claude\): .+ at (limit|sort); .+ at (limit|sort)$/);
+    // A failure inside the tool names the app too, and the password stays out.
+    await client.callTool({ name: "logbook_list_dives", arguments: {} });
+    expect(calls[2]).toEqual(["logbook_list_dives", false]);
+    expect(logs[2]).toMatch(/^Tool logbook_list_dives failed \(app: Claude\): /);
+    expect(logs.join("\n")).not.toContain(PASSWORD);
+    expect(backend.calls).not.toContain("deleteLog");
+  });
+
+  it("logs refused calls fast and on one clean line, whatever the app sends", async () => {
+    const logs: string[] = [];
+    const config = loadConfig(env);
+    const logged = await connectClient(createMcpServer(config, createServices(config, { demo: new DemoLogbookStore() }), (m) => logs.push(m), { caller: () => "Claude" }), "test");
+    // A long run of spaces in an argument name: the refusal repeats the name.
+    const started = Date.now();
+    const res = await logged.callTool({ name: "logbook_list_dives", arguments: { [`x${" ".repeat(300_000)}y`]: 1 } });
+    expect(res.isError).toBe(true);
+    expect(Date.now() - started).toBeLessThan(1_500);
+    expect(logs[0]!.length).toBeLessThan(1_200);
+    expect(logs[0]).toMatch(/\.\.\.$/);
+    // Line breaks of every kind, CR and terminal escapes cannot start a fake line or hide one.
+    await logged.callTool({ name: "logbook_list_dives", arguments: { "a\rTool logbook_delete_dive failed (app: Claude): fake\u001b[2K\u2028b\n\nc": 1 } });
+    expect(logs[1]).not.toMatch(/[\p{Cc}\u0085\u2028\u2029]/u);
+    expect(logs[1]).toMatch(/^Tool logbook_list_dives failed \(app: Claude\): .*"a; Tool logbook_delete_dive failed \(app: Claude\): fake \[2K; b; c"$/);
+  });
+
+  it("keeps e-mail addresses and secrets out of the log line of a refused call, also where the line is cut", async () => {
+    const logs: string[] = [];
+    const config = loadConfig(env);
+    const client = await connectClient(createMcpServer(config, createServices(config, { demo: new DemoLogbookStore() }), (m) => logs.push(m), { caller: () => "Claude" }), "test");
+    await client.callTool({ name: "logbook_list_dives", arguments: { "diver.test@example.com": 1, [PASSWORD]: 2, [`Bearer ${FAKE_JWT}`]: 3 } });
+    expect(logs[0]).toContain("d***@example.com");
+    expect(logs[0]).not.toContain("diver.test@example.com");
+    expect(logs[0]).not.toContain(PASSWORD);
+    expect(logs[0]).not.toContain(FAKE_JWT);
+    // An address across the place where the line is cut: it is masked before the cut, so no part
+    // of it is left.
+    const prefix = 'Input validation error: Invalid arguments for tool logbook_list_dives: Unrecognized key: "';
+    const key = `${"x".repeat(990 - prefix.length - 1)} anna.rossi.diver@example.com ${"y".repeat(5000)}`;
+    await client.callTool({ name: "logbook_list_dives", arguments: { [key]: 1 } });
+    expect(logs[1]).toMatch(/\.\.\.$/);
+    expect(logs[1]).not.toContain("anna.rossi");
+  });
+
+  it("logs refused calls fast also when the text is slow to clean of secrets and addresses", async () => {
+    const logs: string[] = [];
+    const config = loadConfig(env);
+    const client = await connectClient(createMcpServer(config, createServices(config, { demo: new DemoLogbookStore() }), (m) => logs.push(m)), "test");
+    // Texts that take the redaction quadratic time (whole minutes at this length if read whole).
+    for (const name of ["a.".repeat(150_000), "a-".repeat(150_000), "eyJ".repeat(100_000)]) {
+      const started = Date.now();
+      const res = await client.callTool({ name: "logbook_list_dives", arguments: { [name]: 1 } });
+      expect(res.isError).toBe(true);
+      expect(Date.now() - started, name.slice(0, 6)).toBeLessThan(1_500);
+    }
+    expect(logs).toHaveLength(3);
+    for (const line of logs) {
+      expect(line.length).toBeLessThan(1_200);
+      expect(line).toMatch(/^Tool logbook_list_dives failed: Input validation error: .*\.\.\.$/);
+    }
+  });
+
   it("says in padi_account_info when the account is a demo account", async () => {
     const config = loadConfig({ ...env, PADI_EMAIL: "alex.demo@example.com" });
     const services = createServices(config, { demo: new DemoLogbookStore() });
