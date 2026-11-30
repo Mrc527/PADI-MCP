@@ -27,7 +27,9 @@ Usage:
                                      admin page). Configure with PUBLIC_URL, DATA_DIR,
                                      MASTER_KEY, TRUST_PROXY, ADMIN_EMAIL, ADMIN_PASSWORD,
                                      and optionally SMTP_URL, NOTIFY_FROM, SENT_IMAP_URL,
-                                     SENT_IMAP_MAILBOX.
+                                     SENT_IMAP_MAILBOX. Web analytics of the website pages
+                                     (off by default): MATOMO_SITE_ID, MATOMO_URL, MATOMO_JS,
+                                     MATOMO_PHP.
   padi-mcp --http [--port <n>] [--host <addr>]
                                      single user over HTTP with MCP_HTTP_TOKEN
   padi-mcp --check                   sign in to PADI and count the dives (single-user settings)

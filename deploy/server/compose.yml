@@ -34,6 +34,11 @@ services:
       NOTIFY_FROM: ${NOTIFY_FROM:-}
       SENT_IMAP_URL: ${SENT_IMAP_URL:-}
       SENT_IMAP_MAILBOX: ${SENT_IMAP_MAILBOX:-}
+      # Optional: Matomo web analytics on the website pages. Off without MATOMO_SITE_ID.
+      MATOMO_SITE_ID: ${MATOMO_SITE_ID:-}
+      MATOMO_URL: ${MATOMO_URL:-}
+      MATOMO_JS: ${MATOMO_JS:-}
+      MATOMO_PHP: ${MATOMO_PHP:-}
       # PADI logbook API for every user. auto (the default here): the proxy, and PADI's direct
       # address if the proxy stops working. Set proxy or direct in .env to fix one.
       PADI_API_MODE: ${PADI_API_MODE:-auto}
