@@ -566,7 +566,7 @@ See [.env.example](.env.example) for a template. The server does not read a `.en
 
 ## Tools
 
-The AI sees these tools (write tools are hidden in read-only mode). Every tool has a description that lists the accepted values and units, strictly typed parameters (unknown parameter names are rejected), and is marked as read-only, changing, destructive or reaching other people, so clients such as Claude can ask for confirmation first.
+The AI sees these tools (write tools are hidden in read-only mode). Every tool has a description that lists the accepted values and units, strictly typed parameters (unknown parameter names are rejected), and is marked as read-only, changing, destructive or reaching other people, so clients such as Claude can ask for confirmation first. Common slips of AI apps are read the way they were meant, so they do not cost a retry. In a tool where no parameter takes `null`, `null` for a parameter means it was left out; in `logbook_create_dive` and `logbook_update_dive`, where `null` has a meaning (not given, or clear the field), every `null` is taken as sent. A value that does not fit its parameter is converted when the parameter accepts the result: a number or `true`/`false` sent as text, an option in another letter case, and where a list is expected (such as `equipment`) a single value or a JSON array as text. A text is never split into list items, and a text with a list separator (a comma, semicolon or line break: `"Hood, Gloves"`) or in square brackets that is not a JSON array is not read as a list at all. An empty text for a list means an empty list (in `logbook_update_dive` it clears the list). A decimal number is read only when its fraction ends in a digit other than 0 (`"1.5"`, not `"1.50"` or `"11.000"`), as some languages write 11000 that way. A value that already fits is never changed, and a call that still does not fit is refused with an error about the values as sent.
 
 | Tool | Kind | What it does |
 | --- | --- | --- |
@@ -641,7 +641,7 @@ npm run typecheck
 npm test               # unit tests (integration tests are skipped)
 ```
 
-The unit tests use a mocked `fetch` for the PADI client (sign-in success, failure and challenges, refresh, single-flight refresh, retry on 401 and `invalid-jwt`, the `auto` API mode switch, query text and headers in proxy and direct mode), and cover the logbook service (array literals, dates, units, merge on update, missing child rows, locked dives, delete confirmation), the MCP tool surface (tool list, annotations, read-only mode, strict arguments, redaction, and a snapshot of every tool, schema and prompt in `test/fixtures/mcp-surface.json`, on 2025-era connections and on the 2026-07-28 protocol), the HTTP checks in front of the MCP SDK handler, the stdio process, the demo logbook, and the web service (sign-up, sign-in, CSRF, account settings, the full OAuth flow with the SDK's OAuth client as Claude would run it, token refresh and reuse detection, client metadata documents, admin controls, security headers, translations).
+The unit tests use a mocked `fetch` for the PADI client (sign-in success, failure and challenges, refresh, single-flight refresh, retry on 401 and `invalid-jwt`, the `auto` API mode switch, query text and headers in proxy and direct mode), and cover the logbook service (array literals, dates, units, merge on update, missing child rows, locked dives, delete confirmation), the MCP tool surface (tool list, annotations, read-only mode, strict arguments, redaction, and a snapshot of every tool, schema and prompt in `test/fixtures/mcp-surface.json`, on 2025-era connections and on the 2026-07-28 protocol), the HTTP checks in front of the MCP SDK handler, the repair and limits of tool arguments, the stdio process, the demo logbook, and the web service (sign-up, sign-in, CSRF, account settings, the full OAuth flow with the SDK's OAuth client as Claude would run it, token refresh and reuse detection, client metadata documents, admin controls, security headers, translations).
 
 End-to-end tests start the real server (in process, and the built `dist/index.js` over stdio, `--http` and `--web`) against an in-process mock of the PADI API (`test/helpers/mock-padi.ts`: Cognito, the PADI auth API, the logbook GraphQL API and the REST endpoints). They never talk to PADI and need no PADI account:
 
@@ -659,9 +659,9 @@ src/
   index.ts            CLI entry point (stdio / --web / --http / --check)
   config.ts           environment configuration
   server.ts           MCP server (MCP SDK v2), instructions, prompts, service wiring
-  mcp-transport.ts    the MCP SDK's HTTP handler on Node, with the checks in front of it
+  mcp-transport.ts    the MCP SDK's HTTP handler on Node, with the checks in front of it; tool argument size limit
   http.ts             Streamable HTTP transport with auth and Host/Origin checks
-  tooling.ts          tool registration helpers (errors, read-only gating, annotations, redaction)
+  tooling.ts          tool registration helpers (errors, read-only gating, annotations, redaction, argument repair)
   padi/               PADI client: endpoints, sign-in, token session, HTTP, GraphQL, API
   logbook/            the contract (types.ts), enums, units, mapping, LogbookService, MCP tools
   demo/               the in-memory demo logbook and its invented sample dives

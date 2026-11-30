@@ -8,6 +8,7 @@ import { DemoLogbookBackend, type DemoLogbookStore } from "./demo/logbook.js";
 import { LogbookService } from "./logbook/service.js";
 import { registerLogbookTools } from "./logbook/tools.js";
 import type { LogbookBackend } from "./logbook/types.js";
+import { MAX_TOOL_INPUT_ELEMENTS } from "./mcp-transport.js";
 import { PadiApi } from "./padi/api.js";
 import type { LoginMethod, StoredPadiTokens } from "./padi/auth.js";
 import { PadiSession, type TokenSink } from "./padi/session.js";
@@ -34,9 +35,6 @@ export interface CreateServicesOptions {
   fetch?: typeof fetch;
   log?: (m: string) => void;
 }
-
-/** Largest number of array elements plus object members in one tool call's arguments. */
-export const MAX_TOOL_INPUT_ELEMENTS = 10_000;
 
 /** Timeout of every PADI request. */
 const PADI_TIMEOUT_MS = 20_000;
@@ -224,6 +222,8 @@ export interface McpServerHooks {
   /** Logo for the AI app (serverInfo.icons) and the server's web page. */
   icons?: Icon[];
   websiteUrl?: string;
+  /** The AI app that makes the calls, for log lines about failures. */
+  caller?: () => string | undefined;
 }
 
 /** A safe text for an error (as tool errors show it). */
@@ -331,6 +331,7 @@ export function createMcpServer(config: AppConfig, services: Services, log: (m: 
     log,
     ...(hooks.onToolCall ? { onToolCall: hooks.onToolCall } : {}),
     ...(hooks.beforeToolCall ? { beforeToolCall: hooks.beforeToolCall } : {}),
+    ...(hooks.caller ? { caller: hooks.caller } : {}),
   };
 
   registerTool(
