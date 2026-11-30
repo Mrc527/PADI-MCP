@@ -81,7 +81,7 @@ export default {
   "account.apps.intro": "Les apps d'IA qui peuvent utiliser votre carnet de plongée PADI via ce serveur, et ce qu'elles ont fait récemment.",
   "account.apps.heading": "Apps connectées",
   "account.apps.colApp": "App",
-  "account.apps.colConnected": "Connectée le",
+  "account.apps.colConnected": "Connectée",
   "account.apps.colLastUsed": "Dernière utilisation",
   "account.apps.revoke": "Révoquer",
   "account.apps.none": "Aucune app n'est encore connectée. Ajoutez <code>{url}</code> à votre app d'IA (voir <a href=\"/account#connect\">Connectez votre app d'IA</a>).",
