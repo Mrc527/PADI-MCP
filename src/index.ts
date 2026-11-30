@@ -26,7 +26,8 @@ Usage:
                                      multi-user web service for AI apps (OAuth, accounts,
                                      admin page). Configure with PUBLIC_URL, DATA_DIR,
                                      MASTER_KEY, TRUST_PROXY, ADMIN_EMAIL, ADMIN_PASSWORD,
-                                     and optionally SMTP_URL, NOTIFY_FROM.
+                                     and optionally SMTP_URL, NOTIFY_FROM, SENT_IMAP_URL,
+                                     SENT_IMAP_MAILBOX.
   padi-mcp --http [--port <n>] [--host <addr>]
                                      single user over HTTP with MCP_HTTP_TOKEN
   padi-mcp --check                   sign in to PADI and count the dives (single-user settings)

@@ -33,6 +33,8 @@ services:
       # welcome e-mail to a person whose request was approved.
       SMTP_URL: ${SMTP_URL:-}
       NOTIFY_FROM: ${NOTIFY_FROM:-}
+      SENT_IMAP_URL: ${SENT_IMAP_URL:-}
+      SENT_IMAP_MAILBOX: ${SENT_IMAP_MAILBOX:-}
       # PADI logbook API for every user. auto (the default here): the proxy, and PADI's direct
       # address if the proxy stops working. Set proxy or direct in .env to fix one.
       PADI_API_MODE: ${PADI_API_MODE:-auto}
