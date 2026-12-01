@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import type { DemoRegistry } from "../demo/index.js";
 import type { ServicePool } from "./accounts.js";
-import { allowTracker } from "./analytics.js";
+import { allowTracker, matomoUserId } from "./analytics.js";
 import type { AvatarService } from "./avatar.js";
 import { layout, type LayoutOptions, type SafeHtml } from "./html.js";
 import { LOCALES, t, type Locale, type MessageKey } from "./i18n/index.js";
@@ -9,7 +9,7 @@ import type { ActivityHub } from "./live.js";
 import type { McpAnalytics } from "./mcp-analytics.js";
 import type { OAuthProvider } from "./oauth.js";
 import type { RequestNotices } from "./request-notices.js";
-import { locals, safeNext, type Cookies } from "./session.js";
+import { locals, safeNext, setCookie, type Cookies } from "./session.js";
 import type { Store } from "./store.js";
 
 export interface WebContext {
@@ -55,6 +55,9 @@ export const FLASH: Record<string, { kind: "ok" | "error" | "info"; key: Message
   connected: { kind: "ok", key: "account.flash.connected" },
   logbookfailed: { kind: "error", key: "account.flash.logbookFailed" },
 };
+
+/** The redirect code of sign-out and account deletion with MATOMO_USER_ID on; it shows no message. */
+export const SIGNED_OUT = "signedout";
 
 /** Where to go after saving the PADI connection: only back to a pending consent page. */
 export function returnTo(req: Request): string | undefined {
@@ -142,6 +145,12 @@ export function page(
   // Only the plain page: the answer to a form can show a new password or invite code, or echo input.
   const analytics = opts.track && req.method === "GET" && status === 200 ? locals(res).analytics : undefined;
   if (analytics) allowTracker(res, analytics.matomo);
+  const userId = analytics?.matomo.userId && s ? matomoUserId(s.user) : undefined;
+  // Only a page the browser shows: the live stream's EventSource also follows a redirect to the sign-in page.
+  const shown = /\btext\/html\b/.test(req.get("accept") ?? "");
+  const newVisit = analytics?.matomo.userId && !s && shown && (code === SIGNED_OUT || locals(res).sessionEnded);
+  const clearEnded = locals(res).clearEnded;
+  if (newVisit && clearEnded) setCookie(res, clearEnded);
   res
     .status(status)
     .type("html")
@@ -162,7 +171,16 @@ export function page(
             : {}),
           ...(flash ? { flash } : {}),
           languages: languageLinks(req),
-          ...(analytics ? { analytics: { matomo: analytics.matomo, pageUrl: `${analytics.siteUrl}${opts.track}` } } : {}),
+          ...(analytics
+            ? {
+                analytics: {
+                  matomo: analytics.matomo,
+                  pageUrl: `${analytics.siteUrl}${opts.track}`,
+                  ...(userId ? { userId } : {}),
+                  ...(newVisit ? { newVisit: true as const } : {}),
+                },
+              }
+            : {}),
         },
         body,
       ),

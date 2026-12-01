@@ -32,7 +32,8 @@ Usage:
                                      (off by default): MATOMO_SITE_ID, MATOMO_URL, MATOMO_JS,
                                      MATOMO_PHP; MATOMO_TRACK_MCP=true (with an optional MATOMO_TOKEN for IP
                                      addresses) also reports the use
-                                     of the MCP endpoint.
+                                     of the MCP endpoint; MATOMO_USER_ID=true sends the sign-in
+                                     email address as Matomo User ID.
   padi-mcp --http [--port <n>] [--host <addr>]
                                      single user over HTTP with MCP_HTTP_TOKEN
   padi-mcp --check                   sign in to PADI and count the dives (single-user settings)
