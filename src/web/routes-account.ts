@@ -18,7 +18,7 @@ import { isValidTimeZone } from "../util/dates.js";
 import { describeError, UserFacingError } from "../util/errors.js";
 import { connectCard } from "./connect.js";
 import { PHOTO_TYPES } from "./avatar.js";
-import { avatarUrl, bool, page, returnTo, str, type WebContext } from "./context.js";
+import { avatarUrl, bool, page, returnTo, SIGNED_OUT, str, type WebContext } from "./context.js";
 import { hashPassword, verifyPassword } from "./crypto.js";
 import { isEmail } from "./email.js";
 import { avatar, formatDate, html, type SafeHtml } from "./html.js";
@@ -616,7 +616,7 @@ export function accountRoutes(ctx: WebContext): Router {
     counts.delete(s.user.id);
     await ctx.pool.invalidate(s.user.id);
     setCookie(res, ctx.cookies.clear(ctx.cookies.session));
-    res.redirect(303, "/");
+    res.redirect(303, locals(res).analytics?.matomo.userId ? `/?m=${SIGNED_OUT}` : "/");
   });
 
   return r;
