@@ -19,6 +19,7 @@ export default {
 
   // Footer
   "common.footer.author": "Author: <a href=\"https://marco.visin.ch\" target=\"_blank\" rel=\"noopener noreferrer\">Marco Visin</a>",
+  "common.footer.servers": "MCP servers: <a href=\"https://mcp.visin.ch\" target=\"_blank\" rel=\"noopener noreferrer\">mcp.visin.ch</a>",
   "common.footer.about": "MCP for PADI connects your AI assistant (Claude, ChatGPT, Gemini, Cursor, VS Code and others) to your PADI dive logbook.",
   "common.footer.disclaimer": "MCP for PADI is an independent open-source project. It is not made by, affiliated with, or endorsed by PADI (Professional Association of Diving Instructors). PADI is a registered trademark of PADI Worldwide Corp.",
   "common.footer.language": "Language",

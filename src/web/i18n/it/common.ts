@@ -17,6 +17,7 @@ export default {
   "common.nav.signIn": "Accedi",
 
   "common.footer.author": "Autore: <a href=\"https://marco.visin.ch\" target=\"_blank\" rel=\"noopener noreferrer\">Marco Visin</a>",
+  "common.footer.servers": "Server MCP: <a href=\"https://mcp.visin.ch\" target=\"_blank\" rel=\"noopener noreferrer\">mcp.visin.ch</a>",
   "common.footer.about": "MCP for PADI collega il tuo assistente IA (Claude, ChatGPT, Gemini, Cursor, VS Code e altri) al tuo logbook delle immersioni PADI.",
   "common.footer.disclaimer": "MCP for PADI è un progetto open source indipendente. Non è realizzato né approvato da PADI (Professional Association of Diving Instructors) e non è affiliato a PADI. PADI è un marchio registrato di PADI Worldwide Corp.",
   "common.footer.language": "Lingua",
