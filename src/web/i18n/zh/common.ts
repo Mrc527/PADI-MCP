@@ -17,6 +17,7 @@ export default {
   "common.nav.signIn": "登录",
 
   "common.footer.author": "作者：<a href=\"https://marco.visin.ch\" target=\"_blank\" rel=\"noopener noreferrer\">Marco Visin</a>",
+  "common.footer.servers": "MCP 服务器： <a href=\"https://mcp.visin.ch\" target=\"_blank\" rel=\"noopener noreferrer\">mcp.visin.ch</a>",
   "common.footer.about": "MCP for PADI 可将你的 AI 助手（Claude、ChatGPT、Gemini、Cursor、VS Code 等）连接到你的 PADI 潜水日志。",
   "common.footer.disclaimer":
     "MCP for PADI 是一个独立的开源项目。它并非由 PADI（国际专业潜水教练协会）开发，与 PADI 没有关联，也未获得 PADI 认可。PADI 是 PADI Worldwide Corp. 的注册商标。",

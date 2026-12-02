@@ -15,6 +15,7 @@ export default {
   "common.nav.signOut": "Se déconnecter",
   "common.nav.signIn": "Se connecter",
   "common.footer.author": "Auteur : <a href=\"https://marco.visin.ch\" target=\"_blank\" rel=\"noopener noreferrer\">Marco Visin</a>",
+  "common.footer.servers": "Serveurs MCP : <a href=\"https://mcp.visin.ch\" target=\"_blank\" rel=\"noopener noreferrer\">mcp.visin.ch</a>",
   "common.footer.about": "MCP for PADI connecte votre assistant IA (Claude, ChatGPT, Gemini, Cursor, VS Code et d'autres) à votre carnet de plongée PADI.",
   "common.footer.disclaimer": "MCP for PADI est un projet open source indépendant. Il n'est ni conçu ni approuvé par PADI (Professional Association of Diving Instructors), et n'y est pas affilié. PADI est une marque déposée de PADI Worldwide Corp.",
   "common.footer.language": "Langue",
