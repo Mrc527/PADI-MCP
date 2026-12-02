@@ -37,6 +37,7 @@ export default {
   "common.flash.user": "Utente aggiornato.",
   "common.flash.rejected": "Richiesta rifiutata ed eliminata.",
   "common.flash.deleted": "Eliminato.",
+  "common.flash.passwordreset": "Password aggiornata. Accedi, per favore.",
   "common.flash.welcome": "Ti diamo il benvenuto! Accedi a PADI qui sotto, poi collega la tua app di IA.",
   "common.flash.denied": "Accesso negato.",
   "common.flash.csrf": "Il modulo è scaduto. Riprova.",

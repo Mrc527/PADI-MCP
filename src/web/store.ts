@@ -273,7 +273,12 @@ export class Store {
         : this.db.prepare("UPDATE users SET demo = 0, demo_read_only = 0, service_updated_at = ? WHERE id = ? AND demo = 1").run(now(), id);
       if (Number(res.changes) !== 1) return false;
       // The photo came from the PADI connection that was just deleted.
-      if (demo) photoDeleted = this.clearAvatar(id);
+      if (demo) {
+        photoDeleted = this.clearAvatar(id);
+        // A demo account is shared sample data: no e-mail goes to it, so its live links are
+        // only a way for a stranger to change the shared password.
+        this.deleteUserResets(id);
+      }
       return true;
     });
     if (photoDeleted) this.flushDeleted();
@@ -365,6 +370,14 @@ export class Store {
 
   setPassword(id: string, passwordHash: string): void {
     this.db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(passwordHash, id);
+    // A changed password voids every live reset link (a stolen link must not work after the
+    // account is secured, through the security page or an administrator's reset).
+    this.deleteUserResets(id);
+  }
+
+  /** Delete a user's reset tokens (the rows are also gone with the user, through the foreign key). */
+  deleteUserResets(userId: string): void {
+    this.db.prepare("DELETE FROM password_resets WHERE user_id = ?").run(userId);
   }
 
   /** A demo account is never made an administrator. */
@@ -381,6 +394,9 @@ export class Store {
       if (disabled) {
         this.db.prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
         this.db.prepare("UPDATE oauth_tokens SET revoked = 1 WHERE user_id = ?").run(id);
+        // A disabled account cannot sign in: its reset links are dead weight and a stale-
+        // credential risk, so they go too.
+        this.deleteUserResets(id);
       }
     });
   }
@@ -646,6 +662,51 @@ export class Store {
 
   deleteInvite(codeHash: string): void {
     this.db.prepare("DELETE FROM invites WHERE code_hash = ?").run(codeHash);
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Password recovery (single-use reset tokens; only the hash is stored)
+  // -------------------------------------------------------------------------------------------
+
+  /**
+   * Create a reset token for an account and replace every earlier one (only a single token is
+   * live at a time). Returns the token; only its hash goes into the database.
+   */
+  createPasswordReset(userId: string, ttlMs: number): string {
+    const token = randomToken("pdm_reset_", 32);
+    const t = now();
+    transaction(this.db, () => {
+      this.db.prepare("DELETE FROM password_resets WHERE user_id = ?").run(userId);
+      this.db
+        .prepare("INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
+        .run(sha256(token), userId, t, t + ttlMs);
+    });
+    return token;
+  }
+
+  /** The account a live token belongs to, without using it up (undefined when it is not live). */
+  passwordResetOwner(token: string): string | undefined {
+    const r = this.db
+      .prepare("SELECT user_id FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?")
+      .get(sha256(token.trim()), now()) as Row | undefined;
+    return r ? String(r.user_id) : undefined;
+  }
+
+  /** Whether a token is still live (for showing the form; consuming it happens when saving). */
+  passwordResetValid(token: string): boolean {
+    return this.passwordResetOwner(token) !== undefined;
+  }
+
+  /** Use a token: returns the account it belongs to, or undefined when it is unknown, expired or already used. */
+  consumePasswordReset(token: string): string | undefined {
+    const hash = sha256(token.trim());
+    const t = now();
+    const res = this.db
+      .prepare("UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?")
+      .run(t, hash, t);
+    if (Number(res.changes) !== 1) return undefined;
+    const r = this.db.prepare("SELECT user_id FROM password_resets WHERE token_hash = ?").get(hash) as Row | undefined;
+    return r ? String(r.user_id) : undefined;
   }
 
   // -------------------------------------------------------------------------------------------
@@ -987,6 +1048,8 @@ export class Store {
     this.db.prepare("DELETE FROM oauth_pending WHERE expires_at < ?").run(t);
     this.db.prepare("DELETE FROM oauth_codes WHERE expires_at < ?").run(t);
     this.db.prepare("DELETE FROM oauth_tokens WHERE expires_at < ?").run(t - 86_400_000);
+    // Expired password-reset tokens (a day past their expiry; used ones go with the day too).
+    this.db.prepare("DELETE FROM password_resets WHERE expires_at < ?").run(t - 86_400_000);
     this.db.prepare("DELETE FROM activity WHERE at < ?").run(t - 90 * 86_400_000);
     // Access requests nobody answered within 30 days.
     this.db.prepare("DELETE FROM users WHERE pending = 1 AND disabled = 1 AND created_at < ?").run(t - 30 * 86_400_000);

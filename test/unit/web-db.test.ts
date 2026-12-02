@@ -40,12 +40,13 @@ describe("web database", () => {
       ALTER TABLE users DROP COLUMN avatar_checked_at;
       ALTER TABLE users DROP COLUMN avatar_check_failed;
       DROP INDEX activity_at;
+      DROP TABLE password_resets;
       PRAGMA user_version = 1;`);
     db.close();
 
     db = openDatabase(dir);
     try {
-      expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: 3 });
+      expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: 4 });
       expect(db.prepare("SELECT avatar_at, avatar_checked_at, avatar_check_failed FROM users WHERE id = ?").get(id)).toEqual({
         avatar_at: null,
         avatar_checked_at: null,
@@ -78,12 +79,13 @@ describe("web database", () => {
     const id = new Store(db, box).createUser("diver.two@example.com", "invented-hash", false).id;
     new Store(db, box).logActivity(id, "logbook_list_dives", true, 120);
     db.exec(`DROP INDEX activity_at;
+      DROP TABLE password_resets;
       PRAGMA user_version = 2;`);
     db.close();
 
     db = openDatabase(dir);
     try {
-      expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: 3 });
+      expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: 4 });
       expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'activity_at'").get()).toEqual({ name: "activity_at" });
       expect(new Store(db, box).usageStats(0).calls).toBe(1);
     } finally {

@@ -181,6 +181,14 @@ export default {
   "admin.welcome.terms": "- The terms of use apply: {url}",
   "admin.welcome.questions": "Questions? Just reply to this e-mail.",
 
+  // Password-recovery e-mail to a person (plain text, in the language of their account)
+  "admin.recoveryMail.subject": "Reset your password for {app}",
+  "admin.recoveryMail.hello": "Hello,",
+  "admin.recoveryMail.asked": "You asked to reset the password of your {app} account. Choose a new one at this address:",
+  "admin.recoveryMail.expiry": "The link is valid for one hour. Until you set a new password, nothing changes: your password and your connected apps are not affected.",
+  "admin.recoveryMail.ignore": "If you did not ask for a reset, you can ignore this e-mail: your password has not changed.",
+  "admin.recoveryMail.button": "Choose a new password",
+
   // Invites
   "admin.invites.title": "Invites",
   "admin.invites.note": "Note (who it is for)",
@@ -238,6 +246,9 @@ export default {
   "admin.users.confirmDisable": "Disable this account and disconnect its apps?",
   "admin.users.resetPassword": "Reset password",
   "admin.users.confirmResetPassword": "Generate a new temporary password for this user?",
+  "admin.users.sendResetLink": "Send link",
+  "admin.recovery.sent": "A password reset link went to {email}.",
+  "admin.recovery.notSent": "No password reset link could be sent to {email}: {reason}.",
   "admin.users.makeDemo": "Make demo account",
   "admin.users.confirmMakeDemo": "Turn {email} into a demo account? Their PADI connection and profile photo are deleted, and their connected apps see the sample logbook from now on.",
   "admin.users.makeNormal": "Make normal account",
