@@ -25,7 +25,7 @@ messages): simple English, short sentences, **never the em dash character**, no 
 | npm package, binary, Docker image, compose service | `padi-mcp` |
 | GitHub repo | `Mrc527/PADI-MCP` (image `ghcr.io/mrc527/padi-mcp`) |
 | MCP registry name (`server.json`) | `ch.visin.mcp/padi` |
-| Hosted service | `https://padi.mcp.visin.ch` (MCP address `https://padi.mcp.visin.ch/mcp`), deployed to `nebula.visin.ch` like icloud-mcp |
+| Hosted service | `https://padi.mcp.visin.ch` (MCP address `https://padi.mcp.visin.ch/mcp`), deployed to `node1.tail79305a.ts.net` like icloud-mcp |
 | MCP `serverInfo.name` | `padi-mcp` |
 | OAuth scope | `padi` |
 | Cookie prefix | `pdm_` |
