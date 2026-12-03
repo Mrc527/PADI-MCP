@@ -37,6 +37,7 @@ export default {
   "common.flash.user": "Benutzer aktualisiert.",
   "common.flash.rejected": "Anfrage abgelehnt und gelöscht.",
   "common.flash.deleted": "Gelöscht.",
+  "common.flash.passwordreset": "Passwort aktualisiert. Bitte melde dich an.",
   "common.flash.welcome": "Willkommen! Melde dich unten bei PADI an und verbinde dann deine KI-App.",
   "common.flash.denied": "Der Zugriff wurde verweigert.",
   "common.flash.csrf": "Das Formular ist abgelaufen. Bitte versuche es erneut.",

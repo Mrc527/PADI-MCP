@@ -21,6 +21,11 @@
  * risk (as in the terms of use). Replies go to the approving administrator (Reply-To). It has an
  * HTML version (welcome-mail.ts) and contains no text the person typed. Without SMTP_URL, or when
  * it cannot be sent, the request is approved anyway and the admin page says why.
+ *
+ * The password-recovery e-mail goes the same way (the operator's SMTP server, from the same
+ * sender) to the person, in the language of their account: the reset link, its expiry, and that
+ * ignoring it is safe. It has an HTML version (recovery-mail.ts) and contains no text the person
+ * typed.
  */
 
 import nodemailer from "nodemailer";
@@ -29,6 +34,7 @@ import { isEmail } from "./email.js";
 import { DEFAULT_LOCALE, HTML_LANG, isLocale, t, tn, type Locale } from "./i18n/index.js";
 import { CONTACT_EMAIL } from "./operator.js";
 import type { Store, User } from "./store.js";
+import { recoveryMail } from "./recovery-mail.js";
 import { welcomeMail } from "./welcome-mail.js";
 
 /** Why an e-mail could not be sent (to an administrator, or the welcome e-mail to a person). */
@@ -46,6 +52,8 @@ export interface NoticeMail {
   /** An HTML version of the text (the welcome e-mail), and the images it shows (cid:). */
   html?: string;
   inline?: { cid: string; filename: string; contentType: string; content: Buffer }[];
+  /** When false, no copy in the sender's Sent folder (the password-recovery e-mail holds a live link). */
+  saveToSent?: boolean;
 }
 
 /** Sends one e-mail (tests pass their own). */
@@ -146,7 +154,8 @@ export function smtpSender(smtpUrl: string, saveCopy?: (raw: Buffer) => void): N
   return async (mail) => {
     const transport = smtpTransport(smtpUrl);
     try {
-      await sendOne(transport, mail, saveCopy);
+      // mail.saveToSent === false (the recovery e-mail) skips the Sent copy even with SENT_IMAP_URL.
+      await sendOne(transport, mail, mail.saveToSent === false ? undefined : saveCopy);
     } finally {
       transport.close();
     }
@@ -285,6 +294,14 @@ export class RequestNotices {
     return this.send !== undefined;
   }
 
+  /**
+   * Whether a password-recovery e-mail can be sent at all (the sign-in page hides its "forgot"
+   * link when it cannot): with SMTP_URL it can.
+   */
+  get recoveryAvailable(): boolean {
+    return this.canSend;
+  }
+
   /** At startup: report requests that were not reported before the last stop. */
   start(): void {
     if (this.store.listUnnotifiedAccessRequests().length) this.schedule(this.delayMs);
@@ -357,6 +374,36 @@ export class RequestNotices {
     } catch (error) {
       const problem = classifySendError(error);
       this.opts.log(`Welcome e-mail for an approved access request failed (${problem})`);
+      return { ok: false, problem };
+    }
+  }
+
+  /**
+   * Send the password-recovery e-mail (the reset link) to the person, in the language of their
+   * account: through the operator's SMTP server, from the same sender as the other e-mails.
+   */
+  async recovery(person: User, resetUrl: string): Promise<{ ok: true; address: string } | { ok: false; problem: NoticeProblem }> {
+    if (!this.send || !this.opts.from) return { ok: false, problem: "noSmtp" };
+    // Addresses go into the e-mail's headers: only ordinary ones (older versions checked less).
+    if (!isEmail(person.email)) return { ok: false, problem: "recipient" };
+    const replyTo = isEmail(CONTACT_EMAIL) ? CONTACT_EMAIL : undefined;
+    const lang = isLocale(person.lang) ? person.lang : DEFAULT_LOCALE;
+    // saveToSent is false: the e-mail holds a live reset link; a copy in a mailbox anyone else
+    // can read (the operator's SENT_IMAP account) would be a takeover for an hour.
+    const mail: NoticeMail = {
+      to: person.email,
+      from: this.opts.from,
+      ...(replyTo ? { replyTo } : {}),
+      ...recoveryMail(lang, resetUrl, this.opts.publicUrl),
+      saveToSent: false,
+    };
+    try {
+      await this.send(mail);
+      this.opts.log("Password-recovery e-mail sent to a user");
+      return { ok: true, address: person.email };
+    } catch (error) {
+      const problem = classifySendError(error);
+      this.opts.log(`Password-recovery e-mail failed (${problem})`);
       return { ok: false, problem };
     }
   }

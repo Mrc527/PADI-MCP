@@ -386,8 +386,9 @@ The server is its own OAuth 2.1 authorization server, built to the MCP authoriza
 - Discovery: unauthenticated MCP requests get `401` with `WWW-Authenticate: Bearer ... resource_metadata="..."`; protected resource metadata is served at `/.well-known/oauth-protected-resource` (and `/mcp`), authorization server metadata at `/.well-known/oauth-authorization-server`.
 - Clients identify themselves with a **Client ID Metadata Document** (Claude's published identity) or **dynamic client registration**. Documents are fetched with SSRF protection, and built-in copies of Claude's and ChatGPT's documents are used if claude.ai or chatgpt.com cannot be reached.
 - Authorization code flow with **PKCE (S256)**, a consent page that judges an app by where it returns to, never by the name it gives itself (well-known AI apps such as Claude and ChatGPT are shown as recognized by their exact redirect address; answers to localhost, an app's own scheme or VS Code stay on the user's device; any other address gets a warning, and Allow only works after the user ticks a box to confirm they trust it), single-use codes, tokens bound to the MCP URL (RFC 8707), **rotating refresh tokens** with reuse detection, revocation. The consent page says what the app can do with the logbook: read dives and, unless the account is read-only, add, change and delete dives and send dives to a PADI Pro.
-- Tokens, sessions and invite codes are stored only as SHA-256 hashes; PADI refresh tokens are encrypted with AES-256-GCM.
+- Tokens, sessions, invite codes and password-reset codes are stored only as SHA-256 hashes; PADI refresh tokens are encrypted with AES-256-GCM.
 - Rate limits are applied per OAuth client and per user (Claude's requests for all users come from the same few IP ranges).
+- Forgot password: the person asks for a link by e-mail. The link works only once, for one hour, and using it signs the account out everywhere and revokes its connected apps. The answer to the request never says whether the address has an account, and when the server has no e-mail channel the link is hidden.
 
 ## How sign-in to PADI works and what is stored
 

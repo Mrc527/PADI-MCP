@@ -29,6 +29,7 @@ import { OAuthProvider } from "./oauth.js";
 import { accountRoutes } from "./routes-account.js";
 import { adminRoutes } from "./routes-admin.js";
 import { authRoutes, passwordProblem } from "./routes-auth.js";
+import { recoveryRoutes } from "./routes-recovery.js";
 import { homeRoutes } from "./routes-home.js";
 import { legalRoutes } from "./routes-legal.js";
 import { oauthRoutes } from "./routes-oauth.js";
@@ -78,6 +79,8 @@ export interface WebOptions {
   /** How e-mails about access requests are sent, and when (tests). */
   sendNotice?: NoticeSender;
   noticeTiming?: NoticeTiming;
+  /** How long a password-reset link stays valid (default one hour; tests use a short one). */
+  recoveryTtlMs?: number;
   log: (m: string) => void;
 }
 
@@ -278,6 +281,7 @@ export async function createWebApp(opts: WebOptions): Promise<WebApp> {
   app.use(legalRoutes(ctx));
   app.use(authRoutes(ctx));
   app.use(accountRoutes(ctx));
+  app.use(recoveryRoutes(ctx, opts.recoveryTtlMs ? { ttlMs: opts.recoveryTtlMs } : {}));
   app.use(adminRoutes(ctx));
 
   app.use((req, res) => {

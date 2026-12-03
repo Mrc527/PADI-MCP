@@ -101,6 +101,7 @@ export function legalRoutes(ctx: WebContext): Router {
           "legal.privacy.data.apps",
           "legal.privacy.data.activity",
           "legal.privacy.data.sessions",
+          "legal.privacy.data.resets",
           sendsIp ? "legal.privacy.data.ipMcp" : "legal.privacy.data.ip",
           "legal.privacy.data.log",
         )}`,
@@ -119,6 +120,7 @@ export function legalRoutes(ctx: WebContext): Router {
           "legal.privacy.retention.padi",
           "legal.privacy.retention.request",
           ["legal.privacy.retention.sessions", { lifetime: tn("legal.duration.days", settings.sessionTtlDays) }],
+          "legal.privacy.retention.resets",
           [
             "legal.privacy.retention.tokens",
             { access: tn("legal.duration.minutes", settings.accessTokenTtlMinutes), refresh: tn("legal.duration.days", settings.refreshTokenTtlDays) },
