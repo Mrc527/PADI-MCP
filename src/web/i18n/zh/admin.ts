@@ -169,6 +169,12 @@ export default {
   "admin.welcome.risk": "- 使用本服务的风险由你自行承担。在法律允许的范围内，对于本服务造成的任何损害（例如丢失、被更改或被删除的潜水，你的潜水日志中的错误数值，或者你的 AI 应用发送的验证请求），{operator} 概不负责。",
   "admin.welcome.terms": "- 使用本服务须遵守使用条款：{url}",
   "admin.welcome.questions": "有疑问？直接回复这封电子邮件即可。",
+  "admin.throwaway.mail.subject": "请使用你的真实电子邮件地址注册 {app}",
+  "admin.throwaway.mail.tried": "有人（很可能是你）使用此电子邮件地址申请了 {app} 账户。",
+  "admin.throwaway.mail.refused": "{app} 不接受一次性电子邮件服务的地址，因此没有保存任何内容。",
+  "admin.throwaway.mail.again": "欢迎使用你的真实电子邮件地址重新注册：",
+  "admin.throwaway.mail.mistake": "如果你的地址不是一次性地址，请回复此电子邮件，我们会进行核实。",
+  "admin.throwaway.mail.ignore": "如果这不是你本人操作，可以忽略此电子邮件。",
 
   "admin.invites.title": "邀请",
   "admin.invites.note": "备注（邀请对象）",

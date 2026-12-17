@@ -90,6 +90,15 @@ describe("sending with a copy", () => {
     });
   });
 
+  it("saves nothing for an e-mail that must not be copied (the rejection e-mail to a throwaway address)", async () => {
+    await withSmtp(false, async (url, received) => {
+      const save = vi.fn();
+      await smtpSender(url, save)({ ...MAIL, saveToSent: false });
+      expect(received).toHaveLength(1);
+      expect(save).not.toHaveBeenCalled();
+    });
+  });
+
   it("saves nothing when the SMTP server refuses the e-mail", async () => {
     await withSmtp(true, async (url) => {
       const save = vi.fn();

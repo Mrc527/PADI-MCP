@@ -21,11 +21,16 @@
  * risk (as in the terms of use). Replies go to the approving administrator (Reply-To). It has an
  * HTML version (welcome-mail.ts) and contains no text the person typed. Without SMTP_URL, or when
  * it cannot be sent, the request is approved anyway and the admin page says why.
+ *
+ * A sign-up with a throwaway address is refused, and that address gets a plain-text e-mail in
+ * the language of the sign-up page: throwaway addresses are not accepted, sign up again with a
+ * real one. It goes in the background, at most once a day per address and THROWAWAY_PER_HOUR in
+ * all, so the form cannot be used to send e-mail in bulk. It contains no text the person typed.
  */
 
 import nodemailer from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
-import { isEmail } from "./email.js";
+import { isEmail, mailboxKey } from "./email.js";
 import { DEFAULT_LOCALE, HTML_LANG, isLocale, t, tn, type Locale } from "./i18n/index.js";
 import { CONTACT_EMAIL } from "./operator.js";
 import type { Store, User } from "./store.js";
@@ -46,6 +51,8 @@ export interface NoticeMail {
   /** An HTML version of the text (the welcome e-mail), and the images it shows (cid:). */
   html?: string;
   inline?: { cid: string; filename: string; contentType: string; content: Buffer }[];
+  /** When false, no copy in the sender's Sent folder (the rejection e-mail to a throwaway address). */
+  saveToSent?: boolean;
 }
 
 /** Sends one e-mail (tests pass their own). */
@@ -91,6 +98,11 @@ export interface RequestNoticesOptions extends NoticeTiming {
 
 /** Requests listed one by one in an e-mail; more are only counted. */
 export const MAX_LISTED = 10;
+
+/** Rejection e-mails to throwaway addresses, in all, per hour; the rest get only the page's error. */
+export const THROWAWAY_PER_HOUR = 20;
+/** The same throwaway address gets the rejection e-mail at most once in this time. */
+export const THROWAWAY_REPEAT_MS = 24 * 3_600_000;
 
 /**
  * Checks SMTP_URL (smtps://user:pass@host:465, or smtp://user:pass@host:587 with STARTTLS).
@@ -146,7 +158,8 @@ export function smtpSender(smtpUrl: string, saveCopy?: (raw: Buffer) => void): N
   return async (mail) => {
     const transport = smtpTransport(smtpUrl);
     try {
-      await sendOne(transport, mail, saveCopy);
+      // mail.saveToSent === false skips the Sent copy even with SENT_IMAP_URL.
+      await sendOne(transport, mail, mail.saveToSent === false ? undefined : saveCopy);
     } finally {
       transport.close();
     }
@@ -270,6 +283,12 @@ export class RequestNotices {
   private closed = false;
   /** The last e-mail per administrator, shown on the admin page (memory only). */
   private readonly results = new Map<string, NoticeResult>();
+  /**
+   * Throwaway mailboxes e-mailed (mailboxKey), with when; each is forgotten after
+   * THROWAWAY_REPEAT_MS, as the privacy policy says (memory only; THROWAWAY_PER_HOUR bounds it).
+   */
+  private readonly throwawaySent = new Map<string, { at: number; timer: NodeJS.Timeout }>();
+  private throwawayRun: Promise<void> = Promise.resolve();
 
   constructor(private readonly opts: RequestNoticesOptions) {
     if (opts.send && !opts.from) throw new Error("A sender address is needed to send e-mails (NOTIFY_FROM)");
@@ -361,6 +380,71 @@ export class RequestNotices {
     }
   }
 
+  /**
+   * Queue the rejection e-mail for a sign-up with a throwaway address, sent in the background so
+   * the page does not wait for the mail server. Returns whether it was queued: not without a mail
+   * server, for an address e-mailed in the last THROWAWAY_REPEAT_MS, or past THROWAWAY_PER_HOUR.
+   */
+  throwaway(address: string, lang: Locale): boolean {
+    if (!this.send || !this.opts.from || this.closed || !isEmail(address)) return false;
+    const key = mailboxKey(address);
+    if (this.throwawaySent.has(key)) return false;
+    const now = Date.now();
+    let lastHour = 0;
+    for (const { at } of this.throwawaySent.values()) if (now - at < 3_600_000) lastHour++;
+    if (lastHour >= THROWAWAY_PER_HOUR) return false;
+    // Recorded before the send, so a second sign-up during the send does not e-mail again.
+    const timer = setTimeout(() => this.throwawaySent.delete(key), THROWAWAY_REPEAT_MS);
+    timer.unref();
+    this.throwawaySent.set(key, { at: now, timer });
+    this.throwawayRun = this.throwawayRun
+      .then(() => this.sendThrowaway(address, lang))
+      .catch(() => this.opts.log("Rejection e-mail for a sign-up with a throwaway address failed (uncaught)"));
+    return true;
+  }
+
+  /** How many throwaway mailboxes are remembered (tests). */
+  get throwawayHeld(): number {
+    return this.throwawaySent.size;
+  }
+
+  private async sendThrowaway(address: string, lang: Locale): Promise<void> {
+    const app = t("common.appName", undefined, lang);
+    const replyTo = isEmail(CONTACT_EMAIL) ? CONTACT_EMAIL : undefined;
+    const text = [
+      t("admin.welcome.hello", undefined, lang),
+      "",
+      t("admin.throwaway.mail.tried", { app }, lang),
+      t("admin.throwaway.mail.refused", { app }, lang),
+      "",
+      t("admin.throwaway.mail.again", undefined, lang),
+      new URL("signup", this.opts.publicUrl).href,
+      "",
+      ...(replyTo ? [t("admin.throwaway.mail.mistake", undefined, lang)] : []),
+      t("admin.throwaway.mail.ignore", undefined, lang),
+      "",
+      "-- ",
+      app,
+      this.opts.publicUrl.href,
+      "",
+      t("common.footer.disclaimer", undefined, lang),
+    ].join("\n");
+    try {
+      await this.send!({
+        to: address,
+        from: this.opts.from!,
+        ...(replyTo ? { replyTo } : {}),
+        subject: t("admin.throwaway.mail.subject", { app }, lang),
+        text,
+        // No copy in a Sent mailbox: the privacy policy keeps the address a day at most.
+        saveToSent: false,
+      });
+      this.opts.log("Rejection e-mail sent for a sign-up with a throwaway address");
+    } catch (error) {
+      this.opts.log(`Rejection e-mail for a sign-up with a throwaway address failed (${classifySendError(error)})`);
+    }
+  }
+
   /** Send now what is due (tests; the timer calls it otherwise). Runs one at a time. */
   flush(): Promise<void> {
     const run = this.queue.then(() => this.deliver());
@@ -373,8 +457,10 @@ export class RequestNotices {
     this.closed = true;
     clearTimeout(this.timer);
     this.timer = undefined;
+    for (const { timer } of this.throwawaySent.values()) clearTimeout(timer);
+    this.throwawaySent.clear();
     let limit: NodeJS.Timeout | undefined;
-    await Promise.race([this.queue, new Promise<void>((resolve) => (limit = setTimeout(resolve, maxMs)))]);
+    await Promise.race([Promise.all([this.queue, this.throwawayRun]), new Promise<void>((resolve) => (limit = setTimeout(resolve, maxMs)))]);
     clearTimeout(limit);
   }
 

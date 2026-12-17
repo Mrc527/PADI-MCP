@@ -169,6 +169,12 @@ export default {
   "admin.welcome.risk": "- Du nutzt den Dienst auf eigenes Risiko. Soweit gesetzlich zulässig, haftet {operator} nicht für Schäden, die durch die Nutzung entstehen, zum Beispiel für verlorene, geänderte oder gelöschte Tauchgänge, falsche Werte in deinem Logbuch oder Anfragen zur Verifizierung, die deine KI-Apps senden.",
   "admin.welcome.terms": "- Es gelten die Nutzungsbedingungen: {url}",
   "admin.welcome.questions": "Fragen? Antworte einfach auf diese E-Mail.",
+  "admin.throwaway.mail.subject": "Bitte verwende deine echte E-Mail-Adresse für {app}",
+  "admin.throwaway.mail.tried": "Jemand, wahrscheinlich du, hat mit dieser E-Mail-Adresse einen Account bei {app} angefragt.",
+  "admin.throwaway.mail.refused": "{app} akzeptiert keine Adressen von Wegwerf-E-Mail-Diensten, deshalb wurde nichts gespeichert.",
+  "admin.throwaway.mail.again": "Du kannst dich gerne mit deiner echten E-Mail-Adresse erneut registrieren:",
+  "admin.throwaway.mail.mistake": "Wenn deine Adresse keine Wegwerfadresse ist, antworte auf diese E-Mail, und wir sehen uns das an.",
+  "admin.throwaway.mail.ignore": "Wenn du das nicht warst, kannst du diese E-Mail ignorieren.",
 
   "admin.invites.title": "Einladungen",
   "admin.invites.note": "Notiz (für wen)",

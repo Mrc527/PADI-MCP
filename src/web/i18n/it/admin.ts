@@ -171,6 +171,12 @@ export default {
   "admin.welcome.risk": "- Lo usi a tuo rischio. Nei limiti consentiti dalla legge, {operator} non è responsabile di alcun danno causato dal servizio, ad esempio immersioni perse, modificate o eliminate, valori errati nel tuo logbook o richieste di verifica inviate dalle tue app di IA.",
   "admin.welcome.terms": "- Si applicano le condizioni d'uso: {url}",
   "admin.welcome.questions": "Domande? Rispondi semplicemente a questa e-mail.",
+  "admin.throwaway.mail.subject": "Usa il tuo vero indirizzo e-mail per {app}",
+  "admin.throwaway.mail.tried": "Qualcuno, probabilmente tu, ha chiesto un account su {app} con questo indirizzo e-mail.",
+  "admin.throwaway.mail.refused": "{app} non accetta indirizzi di servizi e-mail usa e getta, quindi non è stato salvato nulla.",
+  "admin.throwaway.mail.again": "Puoi registrarti di nuovo con il tuo vero indirizzo e-mail:",
+  "admin.throwaway.mail.mistake": "Se il tuo indirizzo non è usa e getta, rispondi a questa e-mail e verificheremo.",
+  "admin.throwaway.mail.ignore": "Se non eri tu, puoi ignorare questa e-mail.",
 
   "admin.invites.title": "Inviti",
   "admin.invites.note": "Nota (per chi è)",
